@@ -1,6 +1,19 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- Google Tag Manager -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TN575RVV"></script>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+</script>
+<!-- End Google Tag Manager -->
+<!-- Google tag (gtag.js) – Google Analytics G-LG0B0V4QE2 -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LG0B0V4QE2"></script>
+<script>
+gtag('config', 'G-LG0B0V4QE2');
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -514,7 +527,7 @@ async function playHand(){
       const reneged=ledNow&&effSuit(c,G.trump)!==ledNow&&heldLed.length>0;
       removeCard(seat,c); G.trick.push({seat,card:c}); G.played.add(c.id); G.animId=c.id; render();
       if(reneged){
-        G.renege={seat,card:c,led:ledNow,held:heldLed};
+        G.renege={seat,card:c,led:ledNow,held:heldLed}; track('renege');
         G.cur.tricks.push({plays:G.trick.slice(),winner:-1,renege:G.renege});
         const caller=[1,3].find(x=>x!==G.sitOut);
         G.turn=-1; G.bubbles[caller]='Renege! 🚨';
@@ -562,6 +575,8 @@ async function playHand(){
   else { pts=2; team=1-mt; txt=`Euchred! ${mn} called ${SNAME[G.trump]} but took only ${made}.`; }
   }
   const before=G.scores[team]; G.scores[team]+=pts;
+  track('hand_end',{hand_result:G.renege?'renege':made>=3?(made===5?(G.alone?'alone_sweep':'march'):'made'):'euchred',
+    called_by:G.renege?'':['you','lefty','chappy','righty'][G.maker],went_alone:!!G.alone,points_to:team===0?'us':'them',points:pts,hand_number:G.handNo});
   G.result=`${txt}<br><b>${team===0?'You & Chappy':'Opponents'} +${pts}</b>`;
   G.trick=[]; render();
   Object.assign(G.cur,{trump:G.trump,maker:G.maker,alone:G.alone,sitOut:G.sitOut,score:G.tricks.slice(),result:G.result});
@@ -580,14 +595,17 @@ async function gameLoop(){
       G.result+=G.scores[0]>=10?`<br><b style="font-size:18px">🎉 You win, ${G.scores[0]}–${G.scores[1]}!</b>`:`<br><b style="font-size:18px">They win, ${G.scores[1]}–${G.scores[0]}.</b>`;
       if(G.scores[0]>=10){ chappySay('We won! Best partner ever!',0); buzz('good'); }
       recordLifetime();
+      track('game_end',{game_result:G.scores[0]>=10?'won':'lost',score_us:G.scores[0],score_them:G.scores[1],hands:G.stats.hands,mistakes:G.log.length,grade:grade().g});
       if(AUTO){window.EUCHRE_DONE&&window.EUCHRE_DONE(G.scores.slice());return;}
       showReport(true);
-      await ask('gameOver'); G.scores=[0,0]; resetStats(); $('#report').classList.remove('show');
+      await ask('gameOver'); G.scores=[0,0]; resetStats(); $('#report').classList.remove('show'); track('game_start');
     } else if(!AUTO) await ask('handOver');
     G.dealer=(G.dealer+1)%4;
   }
 }
-function newGame(){ resetStats(); G.cur=null; G.lastHand=null;
+// Analytics events: only sent on the website, where Tag Manager defines dataLayer. The app has no tag, so this does nothing there.
+function track(name,params){ try{ if(AUTO||IS_APP)return; if(typeof window.gtag==='function')window.gtag('event',name,params||{}); }catch(e){} }
+function newGame(){ resetStats(); G.cur=null; G.lastHand=null; track('game_start');
   G.gen++; if(humanResolve){const r=humanResolve;humanResolve=null;r(null);}
   G.scores=[0,0]; G.dealer=Math.random()*4|0; G.waiting=null;
   gameLoop().catch(e=>{ if(e!==ABORT){console.error(e); if(window.EUCHRE_ERR)window.EUCHRE_ERR(e);} });
@@ -757,6 +775,7 @@ function moo(){
 }
 let barnTimer=null;
 function showBarn(team){
+  track('in_the_barn',{team:team===0?'us':'them'});
   if(AUTO)return; buzz('moo');
   $('#barnSub').textContent=team===0?'You & Chappy are in the Barn!':'Lefty & Righty are in the Barn!';
   $('#barn').classList.add('show'); moo();
