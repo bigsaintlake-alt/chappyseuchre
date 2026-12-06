@@ -1,0 +1,19 @@
+{
+  "name": "Chappy's Euchre",
+  "short_name": "Chappy's Euchre",
+  "description": "Play Euchre with Chappy, the partner who tells you exactly what he thinks.",
+  "id": "/",
+  "start_url": "/?source=homescreen",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b3d2a",
+  "theme_color": "#0b3d2a",
+  "categories": ["games", "entertainment"],
+  "lang": "en-US",
+  "icons": [
+    { "src": "/assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
