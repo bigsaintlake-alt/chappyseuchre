@@ -1,11 +1,11 @@
 // Chappy's Euchre – service worker: lets the game load fast and work offline once it's been opened.
 // When you upload a new version of the game, raise VERSION so phones pick up the new files.
-const VERSION = 'v1-2026-12-06';
+const VERSION = 'v3-2026-12-30';
 const CACHE = `chappys-euchre-${VERSION}`;
 const SHELL = [
   '/', '/index.html', '/css/styles.css', '/manifest.webmanifest',
   '/js/main.js', '/js/engine.js', '/js/ai.js', '/js/coach.js', '/js/game.js', '/js/ui.js',
-  '/js/chappy.js', '/js/audio.js', '/js/storage.js', '/js/analytics.js',
+  '/js/chappy.js', '/js/audio.js', '/js/storage.js', '/js/analytics.js', '/js/tour.js',
   '/assets/icons/icon-192.png', '/assets/icons/apple-touch-icon.png', '/assets/icons/favicon-32.png',
 ];
 
