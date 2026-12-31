@@ -20,6 +20,26 @@ export function strength(hand, T) {
   return s;
 }
 
+/** Is `hand` good enough to go alone with `T` as trump? 'good' | 'risky' | 'bad'.
+ *  Good: both bowers + another trump, 4+ trump with a bower, or the right bower + 2 trump + an off-suit Ace. */
+export function lonerShape(hand, T) {
+  const tr = hand.filter(c => effSuit(c, T) === T), nT = tr.length;
+  const R = tr.some(c => isRight(c, T)), L = tr.some(c => isLeft(c, T));
+  const off = hand.filter(c => effSuit(c, T) !== T), offAces = off.filter(c => c.r === 'A').length;
+  const st = strength(hand, T);
+  if (st >= 9 || (R && L && nT >= 3) || (nT >= 4 && (R || L)) || (R && nT >= 3 && offAces >= 1 && off.length - offAces <= 1)) return 'good';
+  if ((nT >= 3 && (R || L)) || st >= 7.5) return 'risky';
+  return 'bad';
+}
+
+/** The hand you'd actually play: the dealer's after picking up the turn-up and discarding. */
+export function handAfterPickup(G, seat) {
+  const h = G.hands[seat];
+  if (seat !== G.dealer || !G.up) return h;
+  const hh = [...h, G.up], d = pickDiscard(hh, G.up.s);
+  return hh.filter(c => c !== d);
+}
+
 /** Dealer's discard after picking up: lowest off-suit card, ideally leaving a void. */
 export function pickDiscard(hand, T) {
   const non = hand.filter(c => effSuit(c, T) !== T);

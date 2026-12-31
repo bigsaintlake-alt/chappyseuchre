@@ -1,15 +1,23 @@
 // Chappy's Euchre – the coach: spots your mistakes and grades the game.
 // Pure functions of the game state (they return text with a little HTML for the card symbols).
 import { RANKS, SYM, effSuit, power, legal, winningOf, isRight, isLeft, isRed } from './engine.js';
-import { strength, strongestSuit, bid1Strength, isSecondHand, needOneTrick, isBoss } from './ai.js';
+import { strength, strongestSuit, bid1Strength, isSecondHand, needOneTrick, isBoss, lonerShape, handAfterPickup } from './ai.js';
 
 export const MAJOR = 2, MINOR = 1;
+/** Going alone: null if it's a fair loner, a small note if it's risky, a big mistake if the cards aren't there. */
+function judgeAlone(hand, T) {
+  const shape = lonerShape(hand, T);
+  if (shape === 'good') return null;
+  if (shape === 'risky') return { sev: MINOR, text: `Risky loner in ${sym(T)}`, tip: TIP.riskyAlone };
+  return { sev: MAJOR, text: `Went alone in ${sym(T)} without the cards for it`, tip: TIP.weakAlone };
+}
 const sym = s => `<span class="${isRed(s) ? 'red' : ''}">${SYM[s]}</span>`;
 export const cs = c => `<b class="${isRed(c.s) ? 'red' : ''}">${c.r}${SYM[c.s]}</b>`;
 
 export const TIP = {
   weakCall: 'To call trump you usually want 3 trump, or 2 big trump plus an off-suit Ace.',
-  weakAlone: 'Go alone with the right bower plus at least 3 more strong trump.',
+  weakAlone: 'Go alone with both bowers plus another trump, 4 trump including a bower, or the right bower, 2 more trump and an off-suit Ace. Lead your bowers first to pull their trump.',
+  riskyAlone: 'Borderline loner. You still get 1 point for 3 or 4 tricks, so the real risk is getting euchred. Best when you need the points or 4 wins the game.',
   passBig: 'With that many strong trump, call it — maybe even alone.',
   wrongSuit: 'Stuck as dealer? Name the suit where you hold the most and biggest trump.',
   missedAlone: 'A hand that strong can usually take all 5 by itself — go alone for 4 points.',
@@ -33,7 +41,7 @@ export function analyzeBid(G, round, dec) {
   if (round === 1) {
     const { s, base } = bid1Strength(G, 0), up = cs(G.up);
     if (dec.order) {
-      if (dec.alone && base < 9) return { sev: MAJOR, text: `Went alone on ${sym(G.up.s)} without the cards for it`, tip: TIP.weakAlone };
+      if (dec.alone) { const m = judgeAlone(handAfterPickup(G, 0), G.up.s); if (m) return m; }
       if (s < 4.5) return { sev: MAJOR, text: `Ordered up the ${up} with a weak hand`, tip: TIP.weakCall };
       if (!dec.alone && base >= 12.5) return { sev: MINOR, text: `Didn't go alone with a monster ${sym(G.up.s)} hand`, tip: TIP.missedAlone };
       return null;
@@ -44,7 +52,7 @@ export function analyzeBid(G, round, dec) {
   const { best, bs } = strongestSuit(h, G.up.s);
   if (!dec.suit) return bs >= 10.5 ? { sev: MAJOR, text: `Passed with a monster ${sym(best)} hand`, tip: TIP.passBig } : null;
   const st = strength(h, dec.suit);
-  if (dec.alone && st < 9) return { sev: MAJOR, text: `Went alone in ${sym(dec.suit)} without the cards for it`, tip: TIP.weakAlone };
+  if (dec.alone) { const m = judgeAlone(h, dec.suit); if (m) return m; }
   if (G.dealer === 0 && bs - st >= 3) return { sev: MINOR, text: `Named ${sym(dec.suit)} when ${sym(best)} was your best suit`, tip: TIP.wrongSuit };
   if (G.dealer !== 0 && st < 4) return { sev: MAJOR, text: `Called ${sym(dec.suit)} with a weak hand`, tip: TIP.weakCall };
   if (!dec.alone && st >= 12.5) return { sev: MINOR, text: `Didn't go alone with a monster ${sym(dec.suit)} hand`, tip: TIP.missedAlone };

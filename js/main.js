@@ -1,6 +1,7 @@
 // Chappy's Euchre – start-up: connects the game to the screen, Chappy, sound, saving and analytics.
 import { G, settings, attachUI, newGame } from './game.js';
-import { render, ask, initUI, showBarn, showReport, closeReport } from './ui.js';
+import { render, ask, initUI, showBarn, showReport, closeReport, cancelPending } from './ui.js';
+import { shouldTour, startTour, tourAsk, tourAnswered, tourEvent, resetTour } from './tour.js';
 import { initChappy, chappyReacts } from './chappy.js';
 import { initAudio, IS_APP } from './audio.js';
 import { prefs, recordLifetime } from './storage.js';
@@ -16,6 +17,7 @@ const CALLER = ['you', 'lefty', 'chappy', 'righty'];
 
 function onGameEvent(name, d) {
   chappyReacts(name, d);
+  tourEvent(name, d);
   switch (name) {
     case 'gameStart':
       closeReport(); track('game_start');
@@ -43,10 +45,24 @@ function onGameEvent(name, d) {
 }
 
 initChappy({ render });
-attachUI({ render, ask, emit: onGameEvent });
+// every decision the game waits for also passes by the walkthrough, which may show a tip about it
+const askWithTour = kind => { tourAsk(kind); return ask(kind).then(v => { tourAnswered(kind); return v; }); };
+attachUI({ render, ask: askWithTour, emit: onGameEvent });
 initUI();
 initAudio();
-newGame();
+
+/** Start a game, with the walkthrough first if this is someone's first visit. */
+async function begin() {
+  if (shouldTour()) { G.gen++; render(); await startTour(); } // G.gen++ stops any game already running
+  newGame();
+}
+begin();
+
+// menu: "Show the walkthrough again" starts a new game with the tour
+document.getElementById('tourBtn').onclick = () => {
+  document.getElementById('modal').classList.remove('show');
+  resetTour(); cancelPending(); begin();
+};
 
 // Offline play and "install" on the website. Not in the iPhone app, which already has everything built in.
 if (!IS_APP && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {

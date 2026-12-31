@@ -3,7 +3,11 @@ import { G } from './game.js';
 import { MAJOR } from './coach.js';
 import { speak, buzz, moo } from './audio.js';
 
-const pick = a => a[(Math.random() * a.length) | 0];
+const ROUGH = /shit|fuck|hell|crap|damn|gummies/i;
+let clean = false; // during the first-game walkthrough Chappy keeps it friendly
+/** Turn Chappy's language down (true) or back to normal (false). */
+export function setClean(on) { clean = !!on; }
+const pick = a => { const ok = clean ? a.filter(l => !ROUGH.test(l)) : a; const list = ok.length ? ok : a; return list[(Math.random() * list.length) | 0]; };
 
 const WTF = 'What the fuck?!';
 const TRICK_LINES = ['Nice!', 'Good one, partner!', 'Atta boy!', 'Love it!', 'Big play!', "That's my partner!"];
@@ -28,12 +32,15 @@ export function chappySay(text, ms = 0, spoken = null, mode = 'queue') {
 }
 
 /** You just made a big mistake. */
-export function wtf() { badThisTrick = true; buzz('bad'); chappySay(WTF, 2200, 'What the fuck?', 'cut'); }
+export function wtf() {
+  badThisTrick = true; buzz('bad');
+  if (clean) chappySay('Whoa, careful there!', 2200, null, 'cut'); else chappySay(WTF, 2200, 'What the fuck?', 'cut');
+}
 
 /** You lost a hand: only blame you if you actually messed up this hand. */
 function lostHand() {
   const mine = G.log.filter(m => m.hand === G.handNo), big = mine.some(m => m.sev >= MAJOR);
-  if (big) chappySay(pick(LOSS_LINES));
+  if (big) chappySay(pick(clean ? MILD_LINES : LOSS_LINES));
   else if (G.maker === 2) chappySay(pick(MY_BAD_LINES));
   else if (mine.length) chappySay(pick(MILD_LINES));
   else chappySay(pick(BAD_CARDS_LINES));
@@ -47,7 +54,7 @@ export function chappyReacts(name, d) {
       if (d.seat === 0 && !badThisTrick && G.sitOut !== 2 && d.t < 4 && Math.random() < 0.35) chappySay(pick(TRICK_LINES), 1600, null, 'quiet');
       break;
     case 'blindJack': speak("Jack up! I'm going alone, blind!", 'cut'); break;
-    case 'renege': if (d.seat === 0) { buzz('bad'); chappySay('You reneged?! 🤦', 0, 'You reneged? What the fuck!', 'cut'); } break;
+    case 'renege': if (d.seat === 0) { buzz('bad'); chappySay('You reneged?! 🤦', 0, clean ? 'You reneged!' : 'You reneged? What the fuck!', 'cut'); } break;
     case 'handScored':
       if (d.kind === 'renege') break; // he already let you have it
       if (d.team === 1) lostHand();
